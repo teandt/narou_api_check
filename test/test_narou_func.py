@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import os
 import sys
 from unittest.mock import MagicMock, patch, mock_open
+from pymysql.err import OperationalError
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -48,6 +49,22 @@ class TestCheckCount:
             result = narou_func.check_count()
 
             assert result == -1
+
+
+@pytest.mark.parametrize(
+    "plot, args",
+    [
+        (narou_func.get_title_length_hist, (2024, 100)),
+        (narou_func.get_title_length_mean, (2020, 2024, 100)),
+        (narou_func.get_nobel_type_nums, (2020, 2024)),
+    ],
+)
+def test_plot_connection_error(plot, args, capsys):
+    error = OperationalError(2003, "DB unavailable")
+    with patch("narou_func.db_func.db_connect", side_effect=error):
+        plot(*args)
+
+    assert "DB unavailable" in capsys.readouterr().out
 
 
 class TestGetTitleLengthHist:
@@ -229,6 +246,24 @@ class TestGetTitleLengthMean:
 class TestGetNovelTypeNums:
     """Tests for get_nobel_type_nums function"""
 
+    def test_cursor_error_closes_connection(self, mock_db_connection, capsys):
+        mock_db_connection.cursor.side_effect = OperationalError(2006, "Connection lost")
+        with patch("narou_func.db_func.db_connect", return_value=mock_db_connection):
+            narou_func.get_nobel_type_nums(2020, 2024)
+
+        assert "Connection lost" in capsys.readouterr().out
+        mock_db_connection.close.assert_called_once()
+
+    @pytest.mark.parametrize("interrupt", [KeyboardInterrupt, SystemExit])
+    def test_interruption_propagates_and_closes_connection(self, mock_db_connection, interrupt):
+        cursor = mock_db_connection.cursor.return_value.__enter__.return_value
+        cursor.execute.side_effect = interrupt
+        with patch("narou_func.db_func.db_connect", return_value=mock_db_connection):
+            with pytest.raises(interrupt):
+                narou_func.get_nobel_type_nums(2020, 2024)
+
+        mock_db_connection.close.assert_called_once()
+
     def test_get_novel_type_nums_success(self, mock_db_connection):
         """Test novel type aggregation"""
         mock_cursor = MagicMock()
@@ -268,8 +303,8 @@ class TestGetNovelTypeNums:
         )
 
         with patch("narou_func.db_func.db_connect") as mock_connect, patch(
-            "narou_func.plt.show"
-        ):
+            "narou_func.plt.savefig"
+        ), patch("narou_func.plt.show"):
             mock_connect.return_value = mock_db_connection
 
             narou_func.get_nobel_type_nums(2024, 2024)
@@ -297,7 +332,7 @@ class TestGetNovelTypeNums:
 
         with patch("narou_func.db_func.db_connect") as mock_connect, patch(
             "narou_func.plt.legend"
-        ) as mock_legend, patch("narou_func.plt.show"):
+        ) as mock_legend, patch("narou_func.plt.savefig"), patch("narou_func.plt.show"):
             mock_connect.return_value = mock_db_connection
 
             narou_func.get_nobel_type_nums(2024, 2024)
@@ -317,8 +352,8 @@ class TestGetNovelTypeNums:
         )
 
         with patch("narou_func.db_func.db_connect") as mock_connect, patch(
-            "narou_func.plt.show"
-        ):
+            "narou_func.plt.savefig"
+        ), patch("narou_func.plt.show"):
             mock_connect.return_value = mock_db_connection
 
             narou_func.get_nobel_type_nums(2024, 2024)

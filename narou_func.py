@@ -1,3 +1,5 @@
+from contextlib import closing
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import db_func
@@ -25,10 +27,7 @@ def check_count():
 
 def get_title_length_hist(check_year: int, limit_size: int):
     try:
-        db = db_func.db_connect()
-        cursor = None
-        chk = [] # この変数は使われていないようです
-        with db.cursor() as cursor:            
+        with closing(db_func.db_connect()) as db, db.cursor() as cursor:
             sql = "SELECT ncode, title, global_point FROM contents_tbl WHERE general_firstup BETWEEN '%s-01-01 00:00:00' AND '%s-12-31 23:59:59' ORDER BY global_point DESC LIMIT 0, %s"
             cursor.execute(sql, (check_year, check_year, limit_size, ))
             print(cursor._executed)
@@ -53,17 +52,12 @@ def get_title_length_hist(check_year: int, limit_size: int):
         plt.show()
     except Exception as e:
         print(f"エラーが発生しました: {e}")
-    finally:
-        db.close()
 
 
 def get_title_length_mean(start_year: int, end_year: int, limit_size: int):
     try:
-        db = db_func.db_connect()
-        chk = []
-        mean_data = []
         df_mean = pd.DataFrame(columns=["len"])
-        with db.cursor() as cursor:            
+        with closing(db_func.db_connect()) as db, db.cursor() as cursor:
             for i in range(start_year, end_year + 1):
                 sql = "SELECT ncode, title, global_point FROM contents_tbl WHERE general_firstup BETWEEN '%s-01-01 00:00:00' AND '%s-12-31 23:59:59' ORDER BY global_point DESC LIMIT 0, %s"
                 cursor.execute(sql, (i, i, limit_size, ))
@@ -97,15 +91,12 @@ def get_title_length_mean(start_year: int, end_year: int, limit_size: int):
             plt.show()
     except Exception as e:
         print(f"エラーが発生しました: {e}")
-    finally:
-        db.close()
 
 
 def get_nobel_type_nums(start_year: int, end_year: int):
     try:
-        db = db_func.db_connect()
         df = pd.DataFrame(columns=["long", "short"])
-        with db.cursor() as cursor:            
+        with closing(db_func.db_connect()) as db, db.cursor() as cursor:
             for i in range(start_year, end_year + 1):
                 sql = "select count(*) from contents_tbl where novel_type = 1 and general_firstup BETWEEN '%s-01-01 00:00:00' AND '%s-12-31 23:59:59'"
                 cursor.execute(sql, (i, i, ))
@@ -138,17 +129,9 @@ def get_nobel_type_nums(start_year: int, end_year: int):
         plt.show()
 
         print(df)
-
-
-    except:
-        print("error")
-        print(cursor._executed)
-    finally:
-        db.close()
+    except Exception as e:
+        print(f"エラーが発生しました: {e}")
 
 # ========================================================================================================================== #
 if __name__ == "__main__":
-
-    #get_title_length_mean(2008, 2024, 10000)
-    #get_title_length_hist(2024, 100)
     get_nobel_type_nums(2008, 2024)

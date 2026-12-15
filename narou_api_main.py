@@ -76,7 +76,7 @@ def main(argv=None):
     all_novels_list = []
     seen_ncodes = set()
     # APIの仕様上、少し多めにループさせます
-    for i in range(allcount // 500 + 2):
+    for _ in range(allcount // 500 + 2):
         payload = {"out": "json", "gzip": "5", "lastup":"1073779200-"+str(lastup), "order": "new", "lim": "500"}
 
         retry = 0

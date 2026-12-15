@@ -2,10 +2,12 @@
 Tests for narou_main module
 """
 
-import pytest
-import sys
 import os
+import sys
+from argparse import ArgumentTypeError
 from unittest.mock import patch
+
+import pytest
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -30,7 +32,7 @@ class TestYear4Type:
     @pytest.mark.parametrize("invalid_year", ["202", "20249", "202a", ""])
     def test_year4_type_invalid_year(self, invalid_year):
         """Test that invalid year values raise error"""
-        with pytest.raises(Exception):  # ArgumentTypeError
+        with pytest.raises(ArgumentTypeError):
             narou_main.year4_type(invalid_year)
 
     def test_year4_type_non_year(self):
@@ -43,45 +45,25 @@ class TestMainArgumentParsing:
 
     def test_lm_option_parsing(self):
         """Test -lm option parsing"""
-        import argparse as ap
-
-        parser = ap.ArgumentParser()
-        parser.add_argument(
-            "-lm", nargs=3, metavar=("START_YEAR", "END_YEAR", "LIMIT_COUNT")
-        )
-        args = parser.parse_args(["-lm", "2020", "2024", "100"])
+        args = narou_main.build_parser().parse_args(["-lm", "2020", "2024", "100"])
 
         assert args.lm == ["2020", "2024", "100"]
 
     def test_lh_option_parsing(self):
         """Test -lh option parsing"""
-        import argparse as ap
-
-        parser = ap.ArgumentParser()
-        parser.add_argument("-lh", nargs=2, metavar=("YEAR", "LIMIT_COUNT"))
-        args = parser.parse_args(["-lh", "2024", "100"])
+        args = narou_main.build_parser().parse_args(["-lh", "2024", "100"])
 
         assert args.lh == ["2024", "100"]
 
     def test_nt_option_parsing(self):
         """Test -nt option parsing"""
-        import argparse as ap
+        args = narou_main.build_parser().parse_args(["-nt", "2020", "2024"])
 
-        parser = ap.ArgumentParser()
-        parser.add_argument("-nt", nargs=2, metavar=("START_YEAR", "END_YEAR"))
-        args = parser.parse_args(["-nt", "2020", "2024"])
-
-        assert args.nt == ["2020", "2024"]
+        assert args.nt == [2020, 2024]
 
     def test_no_option_provided(self):
         """Test when no option is provided"""
-        import argparse as ap
-
-        parser = ap.ArgumentParser()
-        parser.add_argument("-lm", nargs=3, default=None)
-        parser.add_argument("-lh", nargs=2, default=None)
-        parser.add_argument("-nt", nargs=2, default=None)
-        args = parser.parse_args([])
+        args = narou_main.build_parser().parse_args([])
 
         assert args.lm is None
         assert args.lh is None
@@ -93,51 +75,36 @@ class TestLmOptionValidation:
 
     def test_lm_valid_inputs(self):
         """Test valid -lm inputs"""
-        parser = __import__("argparse").ArgumentParser()
-        parser.add_argument("-lm", nargs=3, metavar=("START_YEAR", "END_YEAR", "LIMIT_COUNT"))
-        args = parser.parse_args(["-lm", "2020", "2024", "100"])
+        args = narou_main.build_parser().parse_args(["-lm", "2020", "2024", "100"])
 
-        # Validate manually
-        try:
-            start_year = narou_main.year4_type(args.lm[0])
-            end_year = narou_main.year4_type(args.lm[1])
-            limit_count = int(args.lm[2])
-            assert limit_count >= 1
-
-            assert start_year == 2020
-            assert end_year == 2024
-            assert limit_count == 100
-        except Exception as e:
-            pytest.fail(f"Valid inputs raised exception: {e}")
+        assert narou_main.year4_type(args.lm[0]) == 2020
+        assert narou_main.year4_type(args.lm[1]) == 2024
+        assert narou_main.parse_limit_count(args.lm[2]) == 100
 
     def test_lm_invalid_start_year(self):
         """Test -lm with invalid start year"""
-        with pytest.raises(Exception):
+        with pytest.raises(ArgumentTypeError):
             narou_main.year4_type("202")
 
     def test_lm_invalid_end_year(self):
         """Test -lm with invalid end year"""
-        with pytest.raises(Exception):
+        with pytest.raises(ArgumentTypeError):
             narou_main.year4_type("202a")
 
     def test_lm_limit_count_zero(self):
         """Test -lm with LIMIT_COUNT = 0"""
         with pytest.raises(ValueError):
-            limit_count = int("0")
-            if limit_count < 1:
-                raise ValueError
+            narou_main.parse_limit_count("0")
 
     def test_lm_limit_count_negative(self):
         """Test -lm with negative LIMIT_COUNT"""
         with pytest.raises(ValueError):
-            limit_count = int("-1")
-            if limit_count < 1:
-                raise ValueError
+            narou_main.parse_limit_count("-1")
 
     def test_lm_limit_count_non_numeric(self):
         """Test -lm with non-numeric LIMIT_COUNT"""
         with pytest.raises(ValueError):
-            int("abc")
+            narou_main.parse_limit_count("abc")
 
 
 class TestLhOptionValidation:
@@ -145,35 +112,25 @@ class TestLhOptionValidation:
 
     def test_lh_valid_inputs(self):
         """Test valid -lh inputs"""
-        parser = __import__("argparse").ArgumentParser()
-        parser.add_argument("-lh", nargs=2, metavar=("YEAR", "LIMIT_COUNT"))
-        args = parser.parse_args(["-lh", "2024", "100"])
+        args = narou_main.build_parser().parse_args(["-lh", "2024", "100"])
 
-        try:
-            year = narou_main.year4_type(args.lh[0])
-            limit_count = int(args.lh[1])
-            assert limit_count >= 1
-
-            assert year == 2024
-            assert limit_count == 100
-        except Exception as e:
-            pytest.fail(f"Valid inputs raised exception: {e}")
+        assert narou_main.year4_type(args.lh[0]) == 2024
+        assert narou_main.parse_limit_count(args.lh[1]) == 100
 
     def test_lh_invalid_year(self):
         """Test -lh with invalid year"""
-        with pytest.raises(Exception):
+        with pytest.raises(ArgumentTypeError):
             narou_main.year4_type("202")
 
     def test_lh_limit_count_zero(self):
         """Test -lh with LIMIT_COUNT = 0"""
         with pytest.raises(ValueError):
-            if int("0") < 1:
-                raise ValueError
+            narou_main.parse_limit_count("0")
 
     def test_lh_limit_count_non_numeric(self):
         """Test -lh with non-numeric LIMIT_COUNT"""
         with pytest.raises(ValueError):
-            int("xyz")
+            narou_main.parse_limit_count("xyz")
 
 
 class TestNtOptionValidation:
@@ -181,27 +138,18 @@ class TestNtOptionValidation:
 
     def test_nt_valid_inputs(self):
         """Test valid -nt inputs"""
-        parser = __import__("argparse").ArgumentParser()
-        parser.add_argument("-nt", nargs=2, metavar=("START_YEAR", "END_YEAR"))
-        args = parser.parse_args(["-nt", "2015", "2024"])
+        args = narou_main.build_parser().parse_args(["-nt", "2015", "2024"])
 
-        try:
-            start_year = narou_main.year4_type(args.nt[0])
-            end_year = narou_main.year4_type(args.nt[1])
-
-            assert start_year == 2015
-            assert end_year == 2024
-        except Exception as e:
-            pytest.fail(f"Valid inputs raised exception: {e}")
+        assert args.nt == [2015, 2024]
 
     def test_nt_invalid_start_year(self):
         """Test -nt with invalid start year"""
-        with pytest.raises(Exception):
+        with pytest.raises(ArgumentTypeError):
             narou_main.year4_type("201")
 
     def test_nt_invalid_end_year(self):
         """Test -nt with invalid end year"""
-        with pytest.raises(Exception):
+        with pytest.raises(ArgumentTypeError):
             narou_main.year4_type("202a")
 
     def test_nt_reversed_years(self):
@@ -243,23 +191,17 @@ class TestFunctionCalls:
 class TestErrorHandling:
     """Tests for error handling in main script"""
 
-    def test_argument_error_handling(self):
+    def test_argument_error_handling(self, capsys):
         """Test proper error message for invalid arguments"""
-        import argparse as ap
+        with patch("narou_main.tm.get_title_length_mean") as plot:
+            with pytest.raises(SystemExit) as exc_info:
+                narou_main.main(["-lm", "2024", "2024", "0"])
 
-        parser = ap.ArgumentParser()
-        parser.add_argument("-lm", nargs=3)
-
-        # This should not raise, argparse handles it
-        # But we can test the validation logic
-        args = parser.parse_args(["-lm", "2024", "2024", "0"])
-
-        with pytest.raises(ValueError):
-            limit_count = int(args.lm[2])
-            if limit_count < 1:
-                raise ValueError(f"LIMIT_COUNT には1以上の整数を指定してください: '{args.lm[2]}'")
+        assert exc_info.value.code == 2
+        assert "LIMIT_COUNT には1以上の整数を指定してください" in capsys.readouterr().err
+        plot.assert_not_called()
 
     def test_type_error_on_invalid_year(self):
         """Test type error handling for invalid year"""
-        with pytest.raises(Exception):
+        with pytest.raises(ArgumentTypeError):
             narou_main.year4_type("not_a_year")

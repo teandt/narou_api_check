@@ -90,7 +90,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def build_content_row(count, novel):
     if "ncode" not in novel:
-        raise Exception(f"ncode not found in record: {novel}")
+        raise ValueError(f"ncode not found in record: {novel}")
 
     return tuple(
         count if column == "count" else novel[column]

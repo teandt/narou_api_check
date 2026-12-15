@@ -81,15 +81,15 @@ pytest test/ --cov=. --cov-report=term-missing --cov-report=html --cov-report=xm
 | [test_db_func.py](test_db_func.py) | `db_func.py` | DB接続設定、文字セット、DictCursor、ポート不正、接続エラー、`.env`読み込み | 6 |
 | [test_narou_api_main.py](test_narou_api_main.py) | `narou_api_main.py` | allcount取得、リトライ、カウンター確認、出力ファイル指定、JSON形式、重複排除、UTF-8 | 12 |
 | [test_narou_json2db.py](test_narou_json2db.py) | `narou_json2db.py` | カウンター確認、引数解析、登録行生成、1000件バッチ、入力ファイル指定、ロールバック | 13 |
-| [test_narou_func.py](test_narou_func.py) | `narou_func.py` | カウンター確認、ヒストグラム、タイトル長平均、連載/短編数、グラフ出力パス | 16 |
-| [test_narou_main.py](test_narou_main.py) | `narou_main.py` | 年指定バリデーション、引数解析、各オプションの入力検証、関数呼び出し、エラー処理 | 27 |
+| [test_narou_func.py](test_narou_func.py) | `narou_func.py` | カウンター確認、ヒストグラム、タイトル長平均、連載/短編数、出力パス、DB接続失敗・割り込み時の処理 | 22 |
+| [test_narou_main.py](test_narou_main.py) | `narou_main.py` | 年指定バリデーション、引数解析、各オプションの入力検証、関数呼び出し、エラー処理 | 30 |
 
-**合計: 74テストケース**
+**合計 83 テストケース**
 
-テスト数を確認する場合は、次のように実ファイルから数えられます。
+パラメータごとのケースを含めたテスト数は、次のコマンドでファイル別に確認できます。
 
 ```bash
-rg -c "^    def test_" test/test_*.py
+pytest test/ --collect-only -qq
 ```
 
 ## 共通フィクスチャ

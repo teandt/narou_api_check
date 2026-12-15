@@ -84,7 +84,7 @@ class TestContentRow:
     def test_build_content_row_requires_ncode(self):
         novel_without_ncode = {"title": "Test", "userid": 1}
 
-        with pytest.raises(Exception, match="ncode not found"):
+        with pytest.raises(ValueError, match="ncode not found"):
             narou_json2db.build_content_row(1, novel_without_ncode)
 
 
